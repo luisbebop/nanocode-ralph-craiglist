@@ -5,6 +5,6 @@
 [x] Step 2: Create app.rb (committed: 7d0ebf2)
 
 ## Remaining Tasks
-[ ] Step 3: Create seed.rb (30 Brazilian sample listings)
+[✓] Step 3: Create seed.rb (30 Brazilian sample listings)
 [ ] Step 4: Create test_app.rb (Minitest + Rack::Test suite)
 [ ] Step 5: Manual verification
