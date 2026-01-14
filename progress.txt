@@ -2,7 +2,7 @@
 
 ## Completed Tasks
 [x] Step 1: Create Gemfile (committed: 5b34419)
-[x] Step 2: Create app.rb (single file containing all routes, templates, database logic)
+[x] Step 2: Create app.rb (committed: 7d0ebf2)
 
 ## Remaining Tasks
 [ ] Step 3: Create seed.rb (30 Brazilian sample listings)
