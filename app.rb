@@ -65,11 +65,11 @@ get '/category/:name' do
   @category = params[:name]
   halt 404 unless CATEGORIES.include?(@category)
   
-  @listings = $db.execute <<-SQL
+  @listings = $db.execute(<<-SQL, @category)
     SELECT * FROM listings 
     WHERE category = ? AND verified = 1
     ORDER BY created_at DESC
-  SQL, @category
+SQL
   
   erb :category
 end
@@ -105,10 +105,10 @@ post '/post' do
   
   token = SecureRandom.hex(16)
   
-  $db.execute <<-SQL
+  $db.execute(<<-SQL, title, description, category, (price.empty? ? nil : price), email, location, token)
     INSERT INTO listings (title, description, category, price, email, location, token)
     VALUES (?, ?, ?, ?, ?, ?, ?)
-  SQL, title, description, category, (price.empty? ? nil : price), email, location, token
+SQL
   
   @verification_link = "#{request.base_url}/verify/#{token}"
   erb :confirmation
@@ -154,12 +154,12 @@ get '/search' do
   if query.empty?
     @listings = $db.execute('SELECT * FROM listings WHERE verified = 1 ORDER BY created_at DESC')
   else
-    @listings = $db.execute <<-SQL
+    @listings = $db.execute(<<-SQL, "%#{query}%", "%#{query}%", "%#{query}%")
       SELECT * FROM listings 
       WHERE verified = 1 
       AND (title LIKE ? OR description LIKE ? OR location LIKE ?)
       ORDER BY created_at DESC
-    SQL, "%#{query}%", "%#{query}%", "%#{query}%"
+SQL
   end
   
   @query = query

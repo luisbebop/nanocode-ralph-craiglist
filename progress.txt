@@ -3,8 +3,9 @@
 ## Completed Tasks
 [x] Step 1: Create Gemfile (committed: 5b34419)
 [x] Step 2: Create app.rb (committed: 7d0ebf2)
+[x] Step 3: Create seed.rb (30 Brazilian sample listings) (committed: 25115c1)
+[x] Step 4: Create test_app.rb (Minitest + Rack::Test suite) (committed: <tbd>)
 
 ## Remaining Tasks
-[✓] Step 3: Create seed.rb (30 Brazilian sample listings)
-[ ] Step 4: Create test_app.rb (Minitest + Rack::Test suite)
+[ ] Step 4a: Fix failing tests (30 tests - need debugging)
 [ ] Step 5: Manual verification
