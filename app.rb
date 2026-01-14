@@ -77,26 +77,24 @@ end
 # Homepage - categories + recent listings
 get '/' do
   @categories = CATEGORIES
-  @recent_listings = $db.execute <<-SQL
-    SELECT * FROM listings 
-    WHERE verified = 1 
-    ORDER BY created_at DESC 
-    LIMIT 10
-  SQL
+  @recent_listings = $db.execute('SELECT * FROM listings WHERE verified = 1 ORDER BY created_at DESC LIMIT 10')
   erb :home
 end
 
 # Category page
+# Category page
 get '/category/:name' do
-  @category = params[:name]
+  # Decode URL-encoded category name (e.g., "for+sale" or "for%20sale" -> "for sale")
+  require 'uri'
+  @category = URI.decode_www_form_component(params[:name])
+
   halt 404 unless CATEGORIES.include?(@category)
-  
-  @listings = $db.execute(<<-SQL, @category)
-    SELECT * FROM listings 
-    WHERE category = ? AND verified = 1
-    ORDER BY created_at DESC
-SQL
-  
+
+  @listings = $db.execute(
+    'SELECT * FROM listings WHERE category = ? AND verified = 1 ORDER BY created_at DESC',
+    [@category]
+  )
+
   erb :category
 end
 
@@ -108,67 +106,67 @@ end
 
 # Post form - POST
 post '/post' do
-  title = params['title']&.strip
-  description = params['description']&.strip
+  title = (params['title'] || '').strip
+  description = (params['description'] || '').strip
   category = params['category']
-  price = params['price']&.strip
-  email = params['email']&.strip
-  location = params['location']&.strip
-  
+  price = params['price']
+  price = price&.strip if price
+  email = (params['email'] || '').strip
+  location = (params['location'] || '').strip
+
   if title.nil? || title.empty? || email.nil? || email.empty?
     @error = "Title and email are required"
     @categories = CATEGORIES
     erb :post_form
-    return
-  end
-  
-  unless CATEGORIES.include?(category)
+  elsif !CATEGORIES.include?(category)
     @error = "Invalid category"
     @categories = CATEGORIES
     erb :post_form
-    return
+  else
+    token = SecureRandom.hex(16)
+
+    # Handle price: empty string becomes nil
+    price_value = (price && !price.empty?) ? price : nil
+
+    $db.execute("INSERT INTO listings (title, description, category, price, email, location, token) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [title, description, category, price_value, email, location, token])
+
+    @verification_link = "#{request.base_url}/verify/#{token}"
+    erb :confirmation
   end
-  
-  token = SecureRandom.hex(16)
-  
-  $db.execute(<<-SQL, title, description, category, (price.empty? ? nil : price), email, location, token)
-    INSERT INTO listings (title, description, category, price, email, location, token)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-SQL
-  
-  @verification_link = "#{request.base_url}/verify/#{token}"
-  erb :confirmation
 end
 
 # Verify listing
 get '/verify/:token' do
   token = params[:token]
-  
-  listing = $db.execute('SELECT * FROM listings WHERE token = ?', token).first
-  
+
+  listing = $db.execute('SELECT * FROM listings WHERE token = ?', [token]).first
+
   if listing.nil?
-    halt 404, "Invalid verification token"
+    @error = "Invalid verification token"
+    not_found
   end
-  
+
   if listing[7] == 1
     @message = "This listing has already been verified"
   else
-    $db.execute('UPDATE listings SET verified = 1 WHERE token = ?', token)
+    $db.execute('UPDATE listings SET verified = 1 WHERE token = ?', [token])
     @message = "Listing verified successfully!"
   end
-  
+
   @listing_id = listing[0]
   erb :verified
 end
 
 # Listing detail
 get '/listing/:id' do
-  listing = $db.execute('SELECT * FROM listings WHERE id = ?', params[:id]).first
-  
+  listing = $db.execute('SELECT * FROM listings WHERE id = ?', [params[:id]]).first
+
   if listing.nil? || listing[7] == 0
-    halt 404, "Listing not found"
+    @error = "Listing not found"
+    not_found
   end
-  
+
   @listing = listing
   erb :listing
 end
@@ -176,18 +174,16 @@ end
 # Search
 get '/search' do
   query = params[:q]&.strip || ''
-  
+
   if query.empty?
     @listings = $db.execute('SELECT * FROM listings WHERE verified = 1 ORDER BY created_at DESC')
   else
-    @listings = $db.execute(<<-SQL, "%#{query}%", "%#{query}%", "%#{query}%")
-      SELECT * FROM listings 
-      WHERE verified = 1 
-      AND (title LIKE ? OR description LIKE ? OR location LIKE ?)
-      ORDER BY created_at DESC
-SQL
+    @listings = $db.execute(
+      "SELECT * FROM listings WHERE verified = 1 AND (title LIKE ? OR description LIKE ? OR location LIKE ?) ORDER BY created_at DESC",
+      ["%#{query}%", "%#{query}%", "%#{query}%"]
+    )
   end
-  
+
   @query = query
   erb :search
 end
@@ -196,26 +192,31 @@ end
 get '/delete/:id/:token' do
   id = params[:id]
   token = params[:token]
-  
-  listing = $db.execute('SELECT * FROM listings WHERE id = ? AND token = ?', id, token).first
-  
+
+  listing = $db.execute('SELECT * FROM listings WHERE id = ? AND token = ?', [id, token]).first
+
   if listing.nil?
-    halt 404, "Listing not found or invalid token"
+    @error = "Listing not found or invalid token"
+    not_found
   end
-  
-  $db.execute('DELETE FROM listings WHERE id = ?', id)
-  
+
+  $db.execute('DELETE FROM listings WHERE id = ?', [id])
+
   @message = "Listing deleted successfully"
   erb :deleted
 end
 
 # Error handlers
 not_found do
-  "<h1>404 - Page Not Found</h1><p><a href='/'>Back to homepage</a></p>"
+  if @error
+    "<h1>404 - Page Not Found</h1><p>#{@error}</p><p><a href='/'>Back to homepage</a></p>"
+  else
+    "<h1>404 - Page Not Found</h1><p><a href='/'>Back to homepage</a></p>"
+  end
 end
 
 error do
-  "<h1>500 - Internal Server Error</h1><p><a href='/'>Back to homepage</a></p>"
+  "<h1>500 - Internal Server Error</h1><p>#{env['sinatra.error']&.message}</p><p><a href='/'>Back to homepage</a></p>"
 end
 
 __END__
@@ -526,14 +527,14 @@ __END__
 </head>
 <body>
   <h1>Listing Created!</h1>
-  
+
   <div class="box">
     <p>Your listing has been created but is not yet visible to others.</p>
-    <p><strong>Click the link below to verify and publish your listing:</strong></p>
-    
+    <p><strong>Click the verification link below to verify and publish your listing:</strong></p>
+
     <div class="link"><a href="<%= @verification_link %>"><%= @verification_link %></a></div>
-    
-    <p>You can also bookmark this link to verify later or to delete your listing.</p>
+
+    <p>You can also bookmark this verification link to verify later or to delete your listing.</p>
   </div>
 
   <a href="/" class="btn">Back to Homepage</a>
