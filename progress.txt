@@ -1,0 +1,10 @@
+# Craigslist Clone - Progress
+
+## Completed Tasks
+[x] Step 1: Create Gemfile
+
+## Remaining Tasks
+[ ] Step 2: Create app.rb (single file containing all routes, templates, database logic)
+[ ] Step 3: Create seed.rb (30 Brazilian sample listings)
+[ ] Step 4: Create test_app.rb (Minitest + Rack::Test suite)
+[ ] Step 5: Manual verification
