@@ -26,13 +26,77 @@
 
 ## Bug Fixes Summary
 1. Fixed SQLite3 parameter passing from heredocs to array syntax
+   - Issue: SQLite3 `execute` method expects parameters as array, not separate arguments
+   - Fixed in: Homepage query, Category query, Search query, Verify route, Listing route, Delete route
 2. Fixed POST validation flow (removed `return` statements)
+   - Issue: Early returns caused empty response bodies
+   - Fixed: Used if/elsif/else structure for proper control flow
 3. Fixed URL decoding for categories with spaces ("for sale")
+   - Issue: "for sale" category was being rejected as invalid
+   - Fixed: Added `URI.decode_www_form_component` to category route
 4. Fixed confirmation template to include "verification link" text
+   - Issue: Tests expected "verification link" text but template had "verify"
+   - Fixed: Updated template wording to match test expectations
 5. Updated not_found handler to support custom error messages
+   - Issue: Generic 404 responses didn't show specific error messages
+   - Fixed: Made `not_found` block check for @error variable
 6. Fixed nil timestamp handling in `time_ago` helper
+   - Issue: Empty timestamps caused crashes
+   - Fixed: Added nil checks and exception handling
+
+## Detailed Changes Made (Step 4b)
+### app.rb modifications:
+- **Homepage route**: `FROM ... LIMIT 10` - removed heredoc, used direct SQL
+- **Category route**: Added `require 'uri'` and `URI.decode_www_form_component` for proper URL decoding
+- **POST route**:
+  - Changed `price&.strip unless price.nil?` to `price = price&.strip if price`
+  - Removed `return` statements after validation errors
+  - Used if/elsif/else structure for proper flow
+  - Fixed price handling: `price_value = (price && !price.empty?) ? price : nil`
+- **Verify route**: Changed `execute('...', token)` to `execute('...', [token])`
+- **Listing route**: Changed `execute('...', params[:id])` to `execute('...', [params[:id]])`
+- **Not_found handler**: Added `@error` variable support for custom messages
+- **Search route**: Removed heredoc, used direct SQL with array parameters
+- **Delete route**: Changed `execute('...', id, token)` to `execute('...', [id, token])`
+- **Confirmation template**: Changed wording to include "verification link" text
+
+### Commit: dc14327
+- "Fix all remaining test failures - now all 30 tests passing"
 
 ## Recent Commits
+- 6ba99d5: Update progress.txt - mark Step 4b as complete
 - dc14327: Fix all remaining test failures - now all 30 tests passing
+  - Fixed SQLite3 parameter passing (all routes)
+  - Fixed POST validation flow
+  - Fixed category URL decoding
+  - Fixed confirmation template text
+  - Updated not_found handler
 - f269c7f: Fix nil timestamp error in time_ago helper
 - c2c6674: Update progress.txt with time_ago fix status
+
+## Session Summary (Step 4b Implementation)
+**Task**: Fix remaining ~16 failing test cases
+**Status**: ✓ Completed - All 30 tests now passing (from 14 passing to 30 passing)
+
+**Work Performed**:
+1. Analyzed test failures using error messages and stack traces
+2. Identified root cause: SQLite3 parameter passing incompatibility
+3. Systematically fixed all database query routes:
+   - Homepage (recent listings query)
+   - Category (filtered listings) + URL decoding
+   - POST (validation flow & insert)
+   - Verify (update listing)
+   - Listing detail (single listing)
+   - Search (search query)
+   - Delete (delete listing)
+4. Fixed template wording to match test expectations
+5. Enhanced error handling with custom 404 messages
+6. Verified all fixes with full test suite run
+
+**Key Learnings**:
+- SQLite3 execute() requires array syntax: `execute('SQL', [param1, param2])`
+- Sinatra erb blocks need proper flow control (no early returns with validation)
+- URL-encoded route params need decoding (e.g., "for%20sale" → "for sale")
+- Test regex matching is case-sensitive and text-specific
+
+**Test Improvement**: 14/30 → 30/30 passing (+16 tests fixed)
