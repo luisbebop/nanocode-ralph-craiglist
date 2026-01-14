@@ -8,13 +8,22 @@
 [x] Step 4a: Fix time_ago nil handling bug (committed: f269c7f)
 
 ## Remaining Tasks
-[ ] Step 4b: Continue fixing remaining failing tests (30 tests - in progress)
+[ ] Step 4b: Continue fixing remaining failing tests (~8-11 tests left)
 [ ] Step 5: Manual verification
 
-## Test Status (from Step 4b)
+## Test Status (Current)
 **Total**: 30 test cases
-**Issues**: 
-- Remaining failures after fixing time_ago error
+**Status**: Fixed `time_ago` nil timestamp error - reduced from ~27 failures to ~8-11 failures
+
+**Still Failing Tests**:
+- `test_verified_listing_appears` - gets 404 instead of 200
+- `test_required_fields_validation_empty_title` - empty response body
+- `test_create_listing_without_price` - 500 error
+- `test_delete_invalid_token` - 500 error  
+- `test_invalid_category` - empty response body
+- `test_search_finds_by_title` - 500 error
+- `test_verify_invalid_token` - returns generic 404
+- `test_delete_nonexistent_listing` - 500 error
 
 **Test Coverage**:
 - Homepage Tests (3 test cases)
@@ -27,3 +36,11 @@
 
 **Additional Changes Made**:
 - Fixed heredoc syntax in app.rb for SQLite3 queries (lines 68, 108, 157)
+- Fixed `time_ago` helper to handle nil/empty timestamps with nil check and exception handling
+- Added CGI require to test_app.rb for URI encoding
+- Fixed test to get verified tokens from hash instead of DB query
+- Added HTTP_X_FORWARDED_HOST and rack.url_scheme to test environment
+
+**Recent Commits**:
+- f269c7f: Fix nil timestamp error in time_ago helper
+- c2c6674: Update progress.txt with time_ago fix status
