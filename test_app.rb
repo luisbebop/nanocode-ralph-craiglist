@@ -3,6 +3,7 @@ require 'rack/test'
 require 'sqlite3'
 require 'fileutils'
 require 'uri'
+require 'cgi'
 
 # Load the Sinatra app
 require_relative 'app'
@@ -16,7 +17,9 @@ class TestApp < Minitest::Test
 
   # Allow all hosts during testing
   def default_env
-    { 'HTTP_HOST' => 'example.org' }
+    { 'HTTP_HOST' => 'example.org',
+      'HTTP_X_FORWARDED_HOST' => 'example.org',
+      'rack.url_scheme' => 'http' }
   end
 
   def setup
@@ -66,6 +69,7 @@ class TestApp < Minitest::Test
   def setup_test_data
     # Insert verified listings
     @verified_listings = []
+    @verified_tokens = {}
     [
       { title: 'Test Job', category: 'jobs', verified: 1, email: 'test@example.com', location: 'São Paulo, SP', price: 'R$ 5.000' },
       { title: 'Test Housing', category: 'housing', verified: 1, email: 'test2@example.com', location: 'Rio de Janeiro, RJ', price: 'R$ 2.000' },
@@ -78,8 +82,9 @@ class TestApp < Minitest::Test
       )
       id = $db.last_insert_row_id
       @verified_listings << id
+      @verified_tokens[id] = token
     end
-    
+
     # Insert unverified listing
     @unverified_token = SecureRandom.hex(16)
     $db.execute(
@@ -272,20 +277,21 @@ class TestApp < Minitest::Test
     # Get an unverified listing
     get '/category/community'
     initial_body = last_response.body
-    
+
     # Verify it
     get "/verify/#{@unverified_token}"
-    
-    # Now check if it appears
-    get '/category/for sale'
+
+    # Now check if it appears (URI encode the category name)
+    get '/category/' + CGI.escape('for sale')
+    assert_equal 200, last_response.status
     assert_match(/Unverified Item/, last_response.body)
   end
   
   def test_verify_already_verified_listing
-    # Use our verified listing's token
-    verified_listing = $db.execute('SELECT * FROM listings WHERE verified = 1 LIMIT 1').first
-    token = verified_listing[9]
-    
+    # Use our verified listing's token from the hash
+    verified_id = @verified_listings.first
+    token = @verified_tokens[verified_id]
+
     get "/verify/#{token}"
     assert_equal 200, last_response.status
     assert_match(/already been verified/i, last_response.body)
@@ -318,7 +324,7 @@ class TestApp < Minitest::Test
   # ========================================
   
   def test_search_finds_matching
-    get '/search?q=São Paulo'
+    get '/search', { q: 'São Paulo' }
     assert_equal 200, last_response.status
     assert_match(/Test Job/, last_response.body) # Located in São Paulo
   end

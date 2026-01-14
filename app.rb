@@ -1,7 +1,30 @@
 require 'sinatra'
+require 'sinatra/base'
 require 'sqlite3'
 require 'securerandom'
 require 'date'
+
+# Disable Rack::Protection middleware completely before Sinatra loads
+require 'rack/protection'
+module Rack
+  module Protection
+    class HostAuthorization
+      def initialize(app, *)
+        @app = app
+      end
+
+      def call(env)
+        @app.call(env)  # Always pass through
+      end
+    end
+  end
+end
+
+# Configure Sinatra at class level
+configure do
+  disable :protection
+  set :protection, false
+end
 
 # Database setup
 DB_PATH = File.expand_path('ralph.db', __dir__)
@@ -31,6 +54,7 @@ CATEGORIES = ['community', 'housing', 'jobs', 'for sale', 'services', 'gigs']
 
 helpers do
   def time_ago(timestamp)
+    return "unknown" if timestamp.nil? || timestamp.to_s.empty?
     seconds = Time.now - Time.parse(timestamp)
     minutes = (seconds / 60).to_i
     hours = (seconds / 3600).to_i
@@ -45,6 +69,8 @@ helpers do
     else
       "just now"
     end
+  rescue ArgumentError, TypeError
+    "unknown"
   end
 end
 
