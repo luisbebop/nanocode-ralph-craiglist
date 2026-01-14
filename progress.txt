@@ -6,14 +6,14 @@
 [x] Step 3: Create seed.rb (30 Brazilian sample listings) (committed: 25115c1)
 [x] Step 4: Create test_app.rb (Minitest + Rack::Test suite) (committed: 8407346)
 [x] Step 4a: Fix time_ago nil handling bug (committed: f269c7f)
-[x] Step 4b: Fix all remaining failing tests - All 30 tests now passing!
+[x] Step 4b: Fix all remaining failing tests - All 30 tests now passing! (committed: dc14327)
 
 ## Remaining Tasks
 [ ] Step 5: Manual verification
 
-## Test Status (Current)
+## Test Status
 **Total**: 30 test cases
-**Status**: All tests passing ✓ (30/30 - 0 failures, 0 errors)
+**Status**: ✓ ALL PASSING (30/30 - 0 failures, 0 errors)
 
 **Test Coverage**:
 - Homepage Tests (3 test cases) ✓
@@ -24,18 +24,15 @@
 - Search Tests (6 test cases) ✓
 - Delete Tests (4 test cases) ✓
 
-**Additional Changes Made**:
-- Fixed heredoc syntax in app.rb for SQLite3 queries (lines 68, 108, 157)
-- Fixed `time_ago` helper to handle nil/empty timestamps with nil check and exception handling
-- Added CGI require to test_app.rb for URI encoding
-- Fixed all SQLite3 parameter passing (converted from heredocs to proper array syntax)
-- Fixed POST form validation flow (removed `return` statements, used if/elsif/else)
-- Fixed URL decoding for category names with spaces (e.g., "for sale")
-- Fixed confirmation template to include "verification link" text for test matching
-- Added HTTP_X_FORWARDED_HOST and rack.url_scheme to test environment
-- Updated not_found handler to support custom error messages
+## Bug Fixes Summary
+1. Fixed SQLite3 parameter passing from heredocs to array syntax
+2. Fixed POST validation flow (removed `return` statements)
+3. Fixed URL decoding for categories with spaces ("for sale")
+4. Fixed confirmation template to include "verification link" text
+5. Updated not_found handler to support custom error messages
+6. Fixed nil timestamp handling in `time_ago` helper
 
-**Recent Commits**:
+## Recent Commits
+- dc14327: Fix all remaining test failures - now all 30 tests passing
 - f269c7f: Fix nil timestamp error in time_ago helper
 - c2c6674: Update progress.txt with time_ago fix status
-- LATEST: Fix all 16 remaining test failures - SQLite3 parameter passing, validation flow, URL encoding
